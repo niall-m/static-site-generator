@@ -1,7 +1,13 @@
-from textnode import TextNode, TextType
-from utils import extract_markdown_images, extract_markdown_links, split_nodes_delimiter
-
 import unittest
+
+from textnode import TextNode, TextType
+from utils import (
+    extract_markdown_images,
+    extract_markdown_links,
+    split_nodes_delimiter,
+    split_nodes_image,
+    split_nodes_link,
+)
 
 
 class TestSplitDelimiter(unittest.TestCase):
@@ -116,6 +122,230 @@ class TestExtractMarkdown(unittest.TestCase):
             " and [link](https://www.boot.dev)"
         )
         self.assertListEqual([("link", "https://www.boot.dev")], matches)
+
+
+class TestSplitNodesImage(unittest.TestCase):
+    def test_single_image_in_middle(self):
+        node = TextNode(
+            "This has an ![image](url) in it",
+            TextType.TEXT
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode("This has an ", TextType.TEXT),
+                TextNode("image", TextType.IMAGE, "url"),
+                TextNode(" in it", TextType.TEXT),
+            ],
+            new_nodes
+        )
+
+    def test_image_at_beginning(self):
+        node = TextNode(
+            "![image](url) starts the text",
+            TextType.TEXT
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode("image", TextType.IMAGE, "url"),
+                TextNode(" starts the text", TextType.TEXT),
+            ],
+            new_nodes
+        )
+
+    def test_image_at_end(self):
+        node = TextNode(
+            "Text ends with ![image](url)",
+            TextType.TEXT
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode("Text ends with ", TextType.TEXT),
+                TextNode("image", TextType.IMAGE, "url"),
+            ],
+            new_nodes
+        )
+    
+    def test_split_multiple_images(self):
+        node = TextNode(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png) and another ![second image](https://i.imgur.com/3elNhQu.png)",
+            TextType.TEXT,
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode("This is text with an ", TextType.TEXT),
+                TextNode("image", TextType.IMAGE, "https://i.imgur.com/zjjcJKZ.png"),
+                TextNode(" and another ", TextType.TEXT),
+                TextNode(
+                    "second image", TextType.IMAGE, "https://i.imgur.com/3elNhQu.png"
+                ),
+            ],
+            new_nodes,
+        )
+
+    def test_no_images(self):
+        node = TextNode("Just normal text", TextType.TEXT)
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [node], 
+            new_nodes
+        )
+
+    def test_non_text_node(self):
+        node = TextNode("A bold statement", TextType.BOLD)
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [node], 
+            new_nodes
+        )
+    
+    def test_only_image_markdown(self):
+        node = TextNode("![image](url)", TextType.TEXT)
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [TextNode("image", TextType.IMAGE, "url")], 
+            new_nodes
+        )
+
+    def test_preserves_existing_image_node(self):
+        node = TextNode("image", TextType.IMAGE, "url")
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [node], 
+            new_nodes
+        )
+
+    def test_multiple_input_nodes(self):
+        nodes = [
+            TextNode("Before ![image](url)", TextType.TEXT),
+            TextNode("Already bold", TextType.BOLD),
+            TextNode("After", TextType.TEXT),
+        ]
+        new_nodes = split_nodes_image(nodes)
+        self.assertListEqual(
+            [
+                TextNode("Before ", TextType.TEXT),
+                TextNode("image", TextType.IMAGE, "url"),
+                TextNode("Already bold", TextType.BOLD),
+                TextNode("After", TextType.TEXT)
+            ],
+            new_nodes
+        )
+
+
+class TestSplitNodesLink(unittest.TestCase):
+    def test_single_link_in_middle(self):
+        node = TextNode(
+            "This has a [link](url) in it",
+            TextType.TEXT
+        )
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [
+                TextNode("This has a ", TextType.TEXT),
+                TextNode("link", TextType.LINK, "url"),
+                TextNode(" in it", TextType.TEXT),
+            ],
+            new_nodes
+        )
+
+    def test_link_at_beginning(self):
+        node = TextNode(
+            "[link](url) starts the text",
+            TextType.TEXT
+        )
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [
+                TextNode("link", TextType.LINK, "url"),
+                TextNode(" starts the text", TextType.TEXT),
+            ],
+            new_nodes
+        )
+
+    def test_link_at_end(self):
+        node = TextNode(
+            "Text ends with [link](url)",
+            TextType.TEXT
+        )
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [
+                TextNode("Text ends with ", TextType.TEXT),
+                TextNode("link", TextType.LINK, "url"),
+            ],
+            new_nodes
+        )
+    
+    def test_split_multiple_links(self):
+        node = TextNode(
+            "This is text with a [link](https://www.boot.dev) and another [second link](https://www.example.com)",
+            TextType.TEXT,
+        )
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [
+                TextNode("This is text with a ", TextType.TEXT),
+                TextNode("link", TextType.LINK, "https://www.boot.dev"),
+                TextNode(" and another ", TextType.TEXT),
+                TextNode(
+                    "second link", TextType.LINK, "https://www.example.com"
+                ),
+            ],
+            new_nodes,
+        )
+
+    def test_no_links(self):
+        node = TextNode("Just normal text", TextType.TEXT)
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [node], 
+            new_nodes
+        )
+
+    def test_non_text_node(self):
+        node = TextNode("A bold statement", TextType.BOLD)
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [node], 
+            new_nodes
+        )
+    
+    def test_only_link_markdown(self):
+        node = TextNode("[link](url)", TextType.TEXT)
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [TextNode("link", TextType.LINK, "url")], 
+            new_nodes
+        )
+
+    def test_preserves_existing_link_node(self):
+        node = TextNode("link", TextType.LINK, "url")
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [node], 
+            new_nodes
+        )
+    
+    def test_multiple_input_nodes(self):
+        nodes = [
+            TextNode("Before [link](url)", TextType.TEXT),
+            TextNode("Already bold", TextType.BOLD),
+            TextNode("After", TextType.TEXT),
+        ]
+        new_nodes = split_nodes_link(nodes)
+        self.assertListEqual(
+            [
+                TextNode("Before ", TextType.TEXT),
+                TextNode("link", TextType.LINK, "url"),
+                TextNode("Already bold", TextType.BOLD),
+                TextNode("After", TextType.TEXT)
+            ],
+            new_nodes
+        )
 
 
 if __name__ == "__main__":
