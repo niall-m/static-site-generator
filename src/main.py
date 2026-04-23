@@ -1,6 +1,7 @@
-import shutil
 import os
+import shutil
 
+from copy_static import copy_files_recursive
 from gen_content import generate_pages_recursive
 
 dir_path_static = "./static"
@@ -10,31 +11,16 @@ template_path = "template.html"
 
 
 def main():
-    copy_static_to_public(dir_path_static, dir_path_public)
+    print("Deleting public directory...")
+    if os.path.exists(dir_path_public):
+        shutil.rmtree(dir_path_public)
+
+    copy_files_recursive(dir_path_static, dir_path_public)
     generate_pages_recursive(
         dir_path_content,
         template_path,
         dir_path_public,
     )
-
-
-def copy_static_to_public(src, dest):
-    if os.path.exists(dest):
-        shutil.rmtree(dest)
-    os.mkdir(dest)
-    _copy_recursive(src, dest)
-
-
-def _copy_recursive(src_dir, dest_dir):
-    for filename in os.listdir(src_dir):
-        src_path = os.path.join(src_dir, filename)
-        dest_path = os.path.join(dest_dir, filename)
-        if os.path.isfile(src_path):
-            print(f"Copying file {src_path} to {dest_path}")
-            shutil.copy(src_path, dest_path)
-        elif os.path.isdir(src_path):
-            os.mkdir(dest_path)
-            _copy_recursive(src_path, dest_path)
 
 
 if __name__ == "__main__":
