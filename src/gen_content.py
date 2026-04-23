@@ -3,14 +3,29 @@ import os
 from md_blocks import markdown_to_html_node
 
 
+def generate_pages_recursive(dir_path_content, template_path, dest_dir_path):
+    for filename in os.listdir(dir_path_content):
+        content_path = os.path.join(dir_path_content, filename)
+        if os.path.isfile(content_path):
+            name, extension = os.path.splitext(filename)
+            if extension != ".md":
+                continue
+            dest_path = os.path.join(dest_dir_path, f"{name}.html")
+            generate_page(content_path, template_path, dest_path)
+        elif os.path.isdir(content_path):
+            dest_path = os.path.join(dest_dir_path, filename)
+            os.mkdir(dest_path)
+            generate_pages_recursive(content_path, template_path, dest_path)
+
+
 def generate_page(from_path, template_path, dest_path):
     print(f"Generating page from {from_path} to {dest_path} using {template_path}")
 
     with open(from_path, "r", encoding="utf-8") as f:
         content = f.read()
 
-    with open(template_path, "r", encoding="utf-8") as t:
-        template_file = t.read()
+    with open(template_path, "r", encoding="utf-8") as f:
+        template_file = f.read()
 
     html_str = markdown_to_html_node(content).to_html()
     title = extract_title(content)
@@ -21,8 +36,8 @@ def generate_page(from_path, template_path, dest_path):
     if parent_dir:
         os.makedirs(parent_dir, exist_ok=True)
 
-    with open(dest_path, "w", encoding="utf-8") as d:
-        d.write(template_file)
+    with open(dest_path, "w", encoding="utf-8") as f:
+        f.write(template_file)
 
 
 def extract_title(markdown):

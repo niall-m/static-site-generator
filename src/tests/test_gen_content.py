@@ -2,7 +2,7 @@ import unittest
 import tempfile
 from pathlib import Path
 
-from gen_content import generate_page, extract_title
+from gen_content import generate_page, generate_pages_recursive, extract_title
 
 
 class TestGeneratePage(unittest.TestCase):
@@ -26,6 +26,33 @@ class TestGeneratePage(unittest.TestCase):
             self.assertIn("<article><div><h1>Hello</h1><p>This is <b>content</b>.</p></div></article>", output)
             self.assertNotIn("{{ Content }}", output)
             self.assertNotIn("{{ Title }}", output)
+
+
+class TestGeneratePagesRecursive(unittest.TestCase):
+    def test_generate_pages_recursive_writes_html_files(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_path = Path(tmpdir)
+            content_dir = tmp_path / "content"
+            blog_dir = content_dir / "blog" / "post"
+            template_path = tmp_path / "template.html"
+            dest_dir = tmp_path / "public"
+
+            blog_dir.mkdir(parents=True)
+            dest_dir.mkdir()
+
+            (content_dir / "index.md").write_text("# Home\n\nWelcome home.", encoding="utf-8")
+            (blog_dir / "index.md").write_text("# Post\n\nNested page.", encoding="utf-8")
+            template_path.write_text(
+                "<html><head><title>{{ Title }}</title></head><body>{{ Content }}</body></html>",
+                encoding="utf-8",
+            )
+
+            generate_pages_recursive(str(content_dir), str(template_path), str(dest_dir))
+
+            self.assertTrue((dest_dir / "index.html").exists())
+            self.assertTrue((dest_dir / "blog" / "post" / "index.html").exists())
+            self.assertFalse((dest_dir / "index.md").exists())
+            self.assertFalse((dest_dir / "blog" / "post" / "index.md").exists())
 
 
 class TestExtractTitle(unittest.TestCase):
