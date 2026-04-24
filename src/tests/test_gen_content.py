@@ -11,19 +11,25 @@ class TestGeneratePage(unittest.TestCase):
             tmp_path = Path(tmpdir)
             markdown_path = tmp_path / "index.md"
             template_path = tmp_path / "template.html"
-            dest_path = tmp_path / "public" / "index.html"
+            dest_path = tmp_path / "docs" / "index.html"
 
-            markdown_path.write_text("# Hello\n\nThis is **content**.", encoding="utf-8")
+            markdown_path.write_text(
+                '# Hello\n\nThis is **content** with a [link](/blog/post) and ![image](/images/pic.png).',
+                encoding="utf-8",
+            )
             template_path.write_text(
                 "<html><head><title>{{ Title }}</title></head><body><article>{{ Content }}</article></body></html>",
                 encoding="utf-8",
             )
 
-            generate_page(str(markdown_path), str(template_path), str(dest_path))
+            generate_page(str(markdown_path), str(template_path), str(dest_path), "/repo/")
 
             output = dest_path.read_text(encoding="utf-8")
             self.assertIn("<title>Hello</title>", output)
-            self.assertIn("<article><div><h1>Hello</h1><p>This is <b>content</b>.</p></div></article>", output)
+            self.assertIn("<article><div><h1>Hello</h1>", output)
+            self.assertIn("This is <b>content</b>", output)
+            self.assertIn('href="/repo/blog/post"', output)
+            self.assertIn('src="/repo/images/pic.png"', output)
             self.assertNotIn("{{ Content }}", output)
             self.assertNotIn("{{ Title }}", output)
 
@@ -35,7 +41,7 @@ class TestGeneratePagesRecursive(unittest.TestCase):
             content_dir = tmp_path / "content"
             blog_dir = content_dir / "blog" / "post"
             template_path = tmp_path / "template.html"
-            dest_dir = tmp_path / "public"
+            dest_dir = tmp_path / "docs"
 
             blog_dir.mkdir(parents=True)
             dest_dir.mkdir()
@@ -47,7 +53,7 @@ class TestGeneratePagesRecursive(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            generate_pages_recursive(str(content_dir), str(template_path), str(dest_dir))
+            generate_pages_recursive(str(content_dir), str(template_path), str(dest_dir), "/repo/")
 
             self.assertTrue((dest_dir / "index.html").exists())
             self.assertTrue((dest_dir / "blog" / "post" / "index.html").exists())

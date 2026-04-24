@@ -11,7 +11,7 @@ class TestCopyFilesRecursive(unittest.TestCase):
             tmp_path = Path(tmpdir)
             src_dir = tmp_path / "static"
             nested_dir = src_dir / "images" / "authors"
-            dest_dir = tmp_path / "public"
+            dest_dir = tmp_path / "docs"
 
             nested_dir.mkdir(parents=True)
             (src_dir / "index.css").write_text("body { color: red; }", encoding="utf-8")
@@ -33,7 +33,7 @@ class TestCopyFilesRecursive(unittest.TestCase):
             tmp_path = Path(tmpdir)
             src_dir = tmp_path / "static"
             nested_dir = src_dir / "images"
-            dest_dir = tmp_path / "public"
+            dest_dir = tmp_path / "docs"
             existing_nested_dir = dest_dir / "images"
 
             nested_dir.mkdir(parents=True)
